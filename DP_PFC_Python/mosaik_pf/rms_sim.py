@@ -17,7 +17,7 @@ class PowerFactoryRMSSimulator(PF_Sim):
             A Instance of PowerFacotryRMSSimulator
 
         """
-        print("init")
+        
         # Init the super method
         super().__init__()
 
@@ -26,16 +26,17 @@ class PowerFactoryRMSSimulator(PF_Sim):
 
         # Default RMS Options
         self.sim_options = {
-            "iopt_sim" : "rms",
-            "ipot_net" : "sym",
-            "dtgrd" : 0.01,
-            "dtout" : 0.01,
-            "tstart": 0,
+            'iopt_sim' : 'rms',
+            'iopt_net' : 'sym',
+            'iopt_real' : 1,
+            'dtgrd' : 0.1,
+            'dtout' : 0.1,
+            'tstart': -0.1,
         }
 
         # Default LDF Options
         self.ldf_options = {
-            "iopt_net" : 0,
+            'iopt_net' : 0,
         }
 
         # Init the Inc Command, will be set by the _get_command method
@@ -73,30 +74,29 @@ class PowerFactoryRMSSimulator(PF_Sim):
         #     The meta dictionary of the simulator
 
         # """
-        # super().init(sid,project_name,options)
+        super().init(sid=sid,project_name=project_name,options=options)
 
         # # Set the  inc options in the study case
-        # for attr, value in self.sim_options.items():
-        #     self._inc_command.SetAttribute(attr,value)
+        for attr, value in self.sim_options.items():
+            self._inc_command.SetAttribute(attr,value)
         
-        # logger.debug('RMS Simulation will be calculated for %d seconds with a internal step size of %d seconds',self.step_size,self.sim_step_size)
+        logger.debug('RMS Simulation will be calculated for %d seconds with a internal step size of %d seconds',self.step_size,self.sim_step_size)
 
-        # result = self._inc_command.Execute()
-        # if result != 0:
-        #     logger.error('Calculation %s failed',self._command.loc_name)
-        #     raise mosaik.exceptions.SimulationError("Calculation of initial values failed")
+        result = self._inc_command.Execute()
+        if result != 0:
+            logger.error('Calculation %s failed',self._command.loc_name)
+            raise mosaik.exceptions.SimulationError("Calculation of initial values failed")
         
         # # Get the event object end delete old mosaik events
-        # self._events = self.pf.GetFromStudyCase("IntEvt")
-        # #TODO
-        # # # mosaik_events = self._events.GetChildren(0,'mosaik*')
+        self._events = self.pf.GetFromStudyCase("IntEvt")
+        # # #TODO
+        mosaik_events = self._events.GetChildren(0,'mosaik*')
 
-        # # for event in mosaik_events:
-        # #     event.Delete()
-        # print('init')
+        for event in mosaik_events:
+            event.Delete()
         return self.meta #pylint: disable=E1101
 
-    def step(self, mosaik_time, inputs):
+    def step(self, mosaik_time, inputs, max_advance):
         # """ RMS step methods for the mosiak api
 
         # It will set the inputs to the entities by creating a simulation event
@@ -110,24 +110,24 @@ class PowerFactoryRMSSimulator(PF_Sim):
         #     The next relative simulation time
 
         # """   
-        # for eid, attrs in inputs.items():
+        for eid, attrs in inputs.items():
 
-        #     # Get PF element
-        #     element = self.pf.element_with_unique_name(eid)
+            # Get PF element
+            element = self.pf.element_with_unique_name(eid)
+            # Set the attribes of the elements
+            for attr, sources in attrs.items():
+                
+                new_value = sum(sources.values()) # We not care about the sources
+                event = self._events.CreateObject('EvtParam','mosaik')
+                event.SetAttribute('p_target',element)
+                event.SetAttribute('hrtime',0)
+                event.SetAttribute('mtime',0)
+                event.SetAttribute('time',mosaik_time)
+                event.SetAttribute('variable',attr)
+                event.SetAttribute('value',str(new_value))
+                event.Execute()
 
-        #     # Set the attribes of the elements
-        #     for attr, sources in attrs.items():
-        #         new_value = sum(sources.values()) # We not care about the sources
-        #         event = self._events.CreateObject('EvtParam','mosaik')
-        #         event.SetAttribute('p_target',element)
-        #         event.SetAttribute('hrtime',0)
-        #         event.SetAttribute('mtime',0)
-        #         event.SetAttribute('time',mosaik_time)
-        #         event.SetAttribute('variable',attr)
-        #         event.SetAttribute('value',str(new_value))
-        #         event.Execute()
-
-        # self._run_step(mosaik_time)
+        self._run_step(mosaik_time)
 
         # #When we want to do the next simulation step
         return mosaik_time + self.step_size
@@ -178,5 +178,5 @@ class PowerFactoryRMSSimulator(PF_Sim):
         self._command.tstop = mosaik_time+self.step_size
 
 # Make it executable
-def main():
+if __name__ == '__main__':
     mosaik_api_v3.start_simulation(PowerFactoryRMSSimulator())

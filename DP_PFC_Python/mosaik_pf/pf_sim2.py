@@ -37,7 +37,7 @@ class PF_Sim(mosaik_api_v3.Simulator):
     
         self.entities = {}  # Maps EIDs to model instances/entities
         # Set the default step sizes
-        self.step_size = 1 #s
+        self.step_size = 10 #s
         # Set the default referenze time
         self._ref_date_time = None
         # Set the studdy case to none by default
@@ -46,20 +46,6 @@ class PF_Sim(mosaik_api_v3.Simulator):
         self._command = None
 
         self.pf = None
-
-        # # Default RMS Options
-        # self.sim_options = {
-        #     "iopt_sim" : "rms",
-        #     "ipot_net" : "sym",
-        #     "dtgrd" : 0.01,
-        #     "dtout" : 0.01,
-        #     "tstart": 0,
-        # }
-
-        #  # Default LDF Options
-        # self.ldf_options = {
-        #     "iopt_net" : 0,
-        # }
 
         # Init Power Facotry
         self._activate_power_factory()
@@ -72,27 +58,19 @@ class PF_Sim(mosaik_api_v3.Simulator):
     def ref_date_time(self,value):
         self._ref_date_time = arrow.get(value)
 
-    @property
-    def sim_step_size(self):
-        return self.sim_options.get("dtgrd",float('nan'))
-
-    @sim_step_size.setter
-    def sim_step_size(self,value):
-        self.sim_options["dtgrd"]=value
-        self.sim_options["dtout"]=value
 
     def init(self, sid, options, project_name):
         # Set the Simulation Options
         
-        # if options is not None:
-        #     for attr, value in options.items():
-        #         if value is not None:
+        if options is not None:
+            for attr, value in options.items():
+                if value is not None:
 
-        #             if isinstance(getattr(self, attr),dict):
-        #                 oldvalue = getattr(self,attr)
-        #                 oldvalue.update(value)
-        #                 value = oldvalue
-        #             setattr(self, attr,value)
+                    if isinstance(getattr(self, attr),dict):
+                        oldvalue = getattr(self,attr)
+                        oldvalue.update(value)
+                        value = oldvalue
+                    setattr(self, attr,value)
 
 
         # Activate project in powerfactory
@@ -175,20 +153,14 @@ class PF_Sim(mosaik_api_v3.Simulator):
         """
 
         for eid, attrs in inputs.items():
+
             # Get PF element
             element = self.pf.element_with_unique_name(eid)
-
             # Set the attribes of the elements
             for attr, sources in attrs.items():
                 new_value = sum(sources.values()) # We not care about the sources
-                event = self._events.CreateObject('EvtParam','mosaik')
-                event.SetAttribute('p_target',element)
-                event.SetAttribute('hrtime',0)
-                event.SetAttribute('mtime',0)
-                event.SetAttribute('time',mosaik_time)
-                event.SetAttribute('variable',attr)
-                event.SetAttribute('value',str(new_value))
-                event.Execute()
+                if new_value != element.GetAttribute(attr):
+                    element.SetAttribute(attr,new_value)
 
         self._run_step(mosaik_time)
 
@@ -196,17 +168,9 @@ class PF_Sim(mosaik_api_v3.Simulator):
         return mosaik_time + self.step_size
     
     def _run_step(self, mosaik_time):
-        """Private method to run a simulation step
-
-        This method sets a new stop time for the rms simulation and runs then the
-        simulation.
-
+        """Abtract method to run one simulation step in PowerFactory
         """
-        self._set_sim_stop_time(mosaik_time)
-        result = self._command.Execute()
-        if result != 0:
-            logger.error('Calculation %s failed',self._command.loc_name)
-            raise mosaik.exceptions.SimulationError("RMS simulation failed")
+        raise NotImplementedError
 
     def finalize(self):
         """ Finalize mehtode of the Simulator
@@ -266,22 +230,6 @@ class PF_Sim(mosaik_api_v3.Simulator):
         
         dt_float = case.GetAttribute('iStudyTime')
         return arrow.get(dt_float).to('local')
-
-    def _set_sim_stop_time(self,mosaik_time):
-        """ Private method to set the simulatio stop time.
-
-        This method set the simulation stop time, which is the time when the
-        rms simulation should interrupt to get new data from mosaik. The stop time
-        is set to the current mosaik_time+step_size.
-
-        Args:
-            mosaik_time: the current relative simualation time
-
-        Returns:
-            None
-
-        """
-        self._command.tstop = mosaik_time+self.step_size
     
     def _set_case_time(self,mosaik_time):
         """ Private Mehtode to set the case time in PowerFactory
@@ -338,19 +286,9 @@ class PF_Sim(mosaik_api_v3.Simulator):
                 case.Activate()
 
     def _get_command(self):
-        """Private method to get the requierd simulation object
-
-        For the RMS Simulation it gets the IncCom and the SimCom Objects from
-        the study case.
-
-        Returns:
-            The powerfacotry.DataObejct with the command
-
+        """Abtract method to get the Command Object form PowerFactory
         """
-        self._command = self.pf.GetFromStudyCase("ComSim")
-        self._inc_command = self.pf.GetFromStudyCase("ComInc")
-        self._ldf_command = self.pf.GetFromStudyCase("ComLdf")
-        return self._command
+        raise NotImplementedError
 
 
 if __name__ == '__main__':

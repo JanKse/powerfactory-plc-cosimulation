@@ -21,7 +21,7 @@ if __name__ == "__main__":
 
     SIM_CONFIG = {
         'PF_Sim': {
-            'cmd': '%(python)s mosaik_pf//pf_sim2.py %(addr)s',
+            'cmd': '%(python)s mosaik_pf//rms_sim.py %(addr)s',
         },
         'Collector': {
         'cmd': '%(python)s mosaik_pf//collector.py %(addr)s',
@@ -32,7 +32,7 @@ if __name__ == "__main__":
     # Create World, increase timeout for power-factory
     world = mosaik.World(SIM_CONFIG, {'start_timeout':60})
     
-    pfsim = world.start('PF_Sim', project_name=testing_project[1], options={'step_size': 10, 'sim_step_size': 1})
+    pfsim = world.start('PF_Sim', project_name=testing_project[1], options={'step_size': 10, 'sim_step_size': 0.01})
     collector = world.start('Collector', step_size=10)
     Netz = pfsim.ElmNet(loc_name='Nine_Bus')
     terminals = Netz.children_of_model('ElmTerm')
