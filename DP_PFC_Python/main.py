@@ -35,56 +35,56 @@ if __name__ == "__main__":
 
 
 
-    pf = powerfactory.GetApplication()
+    # pf = powerfactory.GetApplication()
     
-    if pf is None:
-        raise Exception("Starting PowerFactory application in engine mode failed")
+    # if pf is None:
+    #     raise Exception("Starting PowerFactory application in engine mode failed")
 
-    pf.Hide()
-    pf.EchoOff()
+    # pf.Hide()
+    # pf.EchoOff()
 
-    project_name = testing_project[1]
-    if project_name is None:
-        raise Exception("You have to provide the project_name for PowerFactory")
-    success = pf.ActivateProject(project_name)
+    # project_name = testing_project[1]
+    # if project_name is None:
+    #     raise Exception("You have to provide the project_name for PowerFactory")
+    # success = pf.ActivateProject(project_name)
 
-    if  success == 1:
-        raise Exception("Project can not be found or activated.")
+    # if  success == 1:
+    #     raise Exception("Project can not be found or activated.")
     
-    study_case = None
-    # Activate the study case
-    if study_case is None:
-         # If there is no study_case given get the current study case
-        case = pf.GetActiveStudyCase()
-        study_case = case.loc_name
-    else:
-        cases = pf.GetProjectFolder('study').GetChildren(0,'%s.IntCase' % study_case)
-        if cases is None:
-            raise Exception("There is no study case with the name %s in your PowerFactory project" % study_case)
-        else:
-            case = cases[0]
-            case.Activate()
+    # study_case = None
+    # # Activate the study case
+    # if study_case is None:
+    #      # If there is no study_case given get the current study case
+    #     case = pf.GetActiveStudyCase()
+    #     study_case = case.loc_name
+    # else:
+    #     cases = pf.GetProjectFolder('study').GetChildren(0,'%s.IntCase' % study_case)
+    #     if cases is None:
+    #         raise Exception("There is no study case with the name %s in your PowerFactory project" % study_case)
+    #     else:
+    #         case = cases[0]
+    #         case.Activate()
 
 
-    element = pf.element_with_unique_name("Nine_Bus\Bus 1.ElmTerm")
-    print(element)
-    print(element.GetAttribute('m:fehz'))
+    # element = pf.element_with_unique_name("Nine_Bus\Bus 1.ElmTerm")
+    # print(element)
+    # print(element.GetAttribute('m:fehz'))
     
 
     # Create World, increase timeout for power-factory
-    # world = mosaik.World(SIM_CONFIG, {'start_timeout':60})
+    world = mosaik.World(SIM_CONFIG, {'start_timeout':60})
     
-    # pfsim = world.start('PF_Sim', project_name=testing_project[2], options={'step_size': 10, 'sim_step_size': 1})
-    # collector = world.start('Collector', step_size=10)
+    pfsim = world.start('PF_Sim', project_name=testing_project[1], options={'step_size': 10, 'sim_step_size': 0.01})
+    collector = world.start('Collector', step_size=10)
     
-    # Net = pfsim.ElmNet(loc_name='Nine_Bus')
-    # terminals = Net.children_of_model('ElmTerm')
-    # loads = Net.children_of_model('ElmLod')
-    # Last1 = loads[0]
-    # monitor = collector.Monitor()
+    Net = pfsim.ElmNet(loc_name='Nine_Bus')
+    terminals = Net.children_of_model('ElmTerm')
+    loads = Net.children_of_model('ElmLod')
+    Last1 = loads[0]
+    monitor = collector.Monitor()
 
-    # world.connect(Last1,monitor,"m:P:bus1")
-    # # mosaik.util.connect_many_to_one(world,terminals, monitor, 'm:U')
-    # world.run(until=END)
+    world.connect(Last1,monitor,"m:P:bus1")
+    mosaik.util.connect_many_to_one(world,terminals, monitor, 'm:U')
+    world.run(until=END)
     
 
