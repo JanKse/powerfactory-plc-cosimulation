@@ -1,16 +1,16 @@
-# simulator_mosaik.py
 """
-Mosaik interface for the example simulator.
+A simple data collector that prints all data when the simulation finishes.
 
 """
-
+import collections
+import pprint
+import mosaik_api_v3
+from mosaik_pf import powerfactory_tools
 import sys
 import os
-import mosaik_api_v3
-import arrow
 import logging
-from mosaik_pf import powerfactory_tools
-
+import mosaik.exceptions
+import arrow
 POWERFACTORY_PATH = r"C:\\Program Files\\DIgSILENT\\PowerFactory 2023 SP5"
 os.environ["PATH"] = POWERFACTORY_PATH + ";" + os.environ["PATH"]
 sys.path.append(POWERFACTORY_PATH + "\\Python\\3.11")
@@ -19,7 +19,6 @@ import powerfactory
 
 
 logger = logging.getLogger('powerfactory.mosaik')
-
 META = {
     'models': {
         'ElmNet' : {
@@ -27,8 +26,10 @@ META = {
             'params': ['loc_name'],
             'attrs': [],
         },
-    }
+    },
+    'extra_methods': ['init_model_attributes']
 }
+
 
 
 class PF_Sim(mosaik_api_v3.Simulator):
@@ -44,11 +45,13 @@ class PF_Sim(mosaik_api_v3.Simulator):
         self.study_case = None
         # Set the command object to none as default
         self._command = None
-        self.sim_step_size = None
+
         self.pf = None
+
+ 
+
         # Init Power Facotry
         self._activate_power_factory()
-        print("init")
 
     @property
     def ref_date_time(self):
@@ -58,19 +61,19 @@ class PF_Sim(mosaik_api_v3.Simulator):
     def ref_date_time(self,value):
         self._ref_date_time = arrow.get(value)
 
-    def init(self, sid, project_name, options):
-        
+    def init(self, sid, options, project_name):
         # Set the Simulation Options
-        
-        # if options is not None:
-        #     for attr, value in options.items():
-        #         if value is not None:
+        if options is not None:
+            for attr, value in options.items():
 
-        #             if isinstance(getattr(self, attr),dict):
-        #                 oldvalue = getattr(self,attr)
-        #                 oldvalue.update(value)
-        #                 value = oldvalue
-        #             setattr(self, attr,value)
+                if value is not None:
+                    
+                    if isinstance(getattr(self, attr),dict):
+                        oldvalue = getattr(self,attr)
+                        oldvalue.update(value)
+                        value = oldvalue
+
+                    setattr(self, attr,value)
 
 
         # Activate project in powerfactory
@@ -132,13 +135,11 @@ class PF_Sim(mosaik_api_v3.Simulator):
         # Create entities for all grid elements
         for child in children:
             children_entities.append({'eid': child.unique_name(),'type': child.GetClassName()})
-
          # Create the gird entity
         entities.append({'eid': grid.unique_name(), 'type': model, 'children': children_entities})
         return entities
 
-
-    def step(self, mosaik_time, inputs):
+    def step(self, mosaik_time, inputs, max_advance):
         """ Step methods for the mosaik api
 
         It will set the inputs to the entities. And run one simulation step
@@ -151,6 +152,7 @@ class PF_Sim(mosaik_api_v3.Simulator):
             The next relative simulation time
 
         """
+
         for eid, attrs in inputs.items():
 
             # Get PF element
@@ -166,7 +168,30 @@ class PF_Sim(mosaik_api_v3.Simulator):
 
         #When we want to do the next simulation step
         return mosaik_time + self.step_size
+    
+    def _run_step(self, mosaik_time):
+        """Abtract method to run one simulation step in PowerFactory
+        """
+        raise NotImplementedError
 
+
+    def _get_command(self):
+        """Abtract method to get the Command Object form PowerFactory
+        """
+        raise NotImplementedError
+
+
+    def finalize(self):
+        """ Finalize mehtode of the Simulator
+
+        Finalize the simulator. It reset the case time in power factory to the
+        ref_case_time
+
+        """
+        # Reset the case time in PowerFacotory
+        self._set_case_time(0)
+        self.pf.Show()
+    
     def get_data(self, outputs):
         """ Get_date method of the mosaik api
 
@@ -190,40 +215,33 @@ class PF_Sim(mosaik_api_v3.Simulator):
         data = {}
         # Loop over the entity id for requested data
         for eid, attrs in outputs.items():
-            # Get the element from the eid
             element = self.pf.element_with_unique_name(eid)
+
             data[eid] = {}
-            # Loop over the requested attributes
+            
             for attr in attrs:
-                # Get the attribute of the element
+
                 try:
                     data[eid][attr] = element.GetAttribute(attr)
                 except AttributeError:
                     logger.error("Element %s has no Attribute %s, replacing the value with NaN",eid,attr)
                     data[eid][attr] = float('nan')
-
+        
         return data
-    
-    def finalize(self):
-        """ Finalize mehtode of the Simulator
 
-        Finalize the simulator. It reset the case time in power factory to the
-        ref_case_time
-
+    def _get_case_time(self):
+        """ Private Mehtode to get the case time from PowerFactory
+        Returns the study case time of PowerFactory
+        Returns:
+            arrow.Arrow object with the study case time
         """
-        # Reset the case time in PowerFacotory
-        self._set_case_time(0)
-        self.pf.Show()
-
-    def _run_step(self,mosaik_time):
-        """Abtract method to run one simulation step in PowerFactory
-        """
-        raise NotImplementedError
-    
-    def _get_command(self):
-        """Abtract method to get the Command Object form PowerFactory
-        """
-        raise NotImplementedError
+        #Get the study case
+        case = self.pf.GetActiveStudyCase()
+        if case is None:
+            raise Exception("No study case being currently active")
+        
+        dt_float = case.GetAttribute('iStudyTime')
+        return arrow.get(dt_float).to('local')
     
     def _set_case_time(self,mosaik_time):
         """ Private Mehtode to set the case time in PowerFactory
@@ -239,39 +257,11 @@ class PF_Sim(mosaik_api_v3.Simulator):
         if case is None:
             raise Exception("No study case being currently active")
         # Calculate the resulting date
-        dt = self.ref_date_time.replace(seconds=+mosaik_time)
+        
+        dt = self.ref_date_time.replace(second=+mosaik_time)
+        
         # set the time with the unix time stamp
         case.SetStudyTime(dt.float_timestamp)
-    
-    def _get_case_time(self):
-        """ Private Mehtode to get the case time from PowerFactory
-        Returns the study case time of PowerFactory
-        Returns:
-            arrow.Arrow object with the study case time
-        """
-        #Get the study case
-        case = self.pf.GetActiveStudyCase()
-        if case is None:
-            raise Exception("No study case being currently active")
-        
-        dt_float = case.GetAttribute('iStudyTime')
-        return arrow.get(dt_float).to('local')
-
-    # def _set_sim_stop_time(self,mosaik_time):
-    #     """ Private method to set the simulatio stop time.
-
-    #     This method set the simulation stop time, which is the time when the
-    #     rms simulation should interrupt to get new data from mosaik. The stop time
-    #     is set to the current mosaik_time+step_size.
-
-    #     Args:
-    #         mosaik_time: the current relative simualation time
-
-    #     Returns:
-    #         None
-
-    #     """
-    #     self._command.tstop = mosaik_time+self.step_size
 
     def _activate_power_factory(self):
         """
@@ -306,6 +296,16 @@ class PF_Sim(mosaik_api_v3.Simulator):
             else:
                 case = cases[0]
                 case.Activate()
-      
+
+    def init_model_attributes(self,model,attrs):
+        elements = self.pf.elements_of_model(model)
+
+        for ele in elements:
+
+            # Set the attribes of the elements
+            for attr, value in attrs.items():
+                ele.SetAttribute(attr,value)
 
 
+if __name__ == '__main__':
+    mosaik_api_v3.start_simulation(PF_Sim())
