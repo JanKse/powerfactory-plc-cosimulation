@@ -2,15 +2,15 @@
 import sys
 import os
 import mosaik
-import mosaik_pf
-from mosaik_pf import mosaik_tools
-from mosaik_pf import powerfactory_tools
+# import mosaik_pf
+# from mosaik_pf import mosaik_tools
+# from mosaik_pf import powerfactory_tools
 import mosaik.util
 POWERFACTORY_PATH = r"C:\\Program Files\\DIgSILENT\\PowerFactory 2023 SP5"
 os.environ["PATH"] = POWERFACTORY_PATH + ";" + os.environ["PATH"]
 sys.path.append(POWERFACTORY_PATH + "\\Python\\3.11")
 
-import powerfactory
+# import powerfactory
 
 
 
@@ -86,5 +86,6 @@ if __name__ == "__main__":
     world.connect(Last1,monitor,"m:P:bus1")
     mosaik.util.connect_many_to_one(world,terminals, monitor, 'm:U')
     world.run(until=END)
+    
     
 
