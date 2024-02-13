@@ -2,14 +2,11 @@
 A simple data collector that prints all data when the simulation finishes.
 
 """
-import collections
-import pprint
 import mosaik_api_v3
 from mosaik_pf import powerfactory_tools
 import sys
 import os
 import logging
-import mosaik.exceptions
 import arrow
 POWERFACTORY_PATH = r"C:\\Program Files\\DIgSILENT\\PowerFactory 2023 SP5"
 os.environ["PATH"] = POWERFACTORY_PATH + ";" + os.environ["PATH"]

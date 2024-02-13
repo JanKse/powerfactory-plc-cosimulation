@@ -1,4 +1,4 @@
-from pf_sim2 import PF_Sim
+from mosaik_pf.pf_sim import PF_Sim
 
 
 import mosaik_api_v3
