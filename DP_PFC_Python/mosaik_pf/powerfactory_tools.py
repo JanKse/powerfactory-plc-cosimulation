@@ -197,6 +197,7 @@ def unique_name(self):
     while parrent.GetClassName() != 'IntPrjfolder':
         name = parrent.loc_name + "\\" + name
         parrent = parrent.GetParent()
+    
     return name
 
 def children_elements(self, name="*", model="Elm*"):

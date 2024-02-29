@@ -25,8 +25,10 @@ class OPC_UA_Collector(mosaik_api_v3.Simulator):
         super().__init__(META)
         self.eid = None
         self.step_size = None
+        self.connected = None
         self.url = None
         self.client = None
+        self.opcua_paths = []
 
     def init(self, sid, options, time_resolution):
 
@@ -51,25 +53,50 @@ class OPC_UA_Collector(mosaik_api_v3.Simulator):
         if num > 1 or self.eid is not None:
             raise RuntimeError('Can only create one instance of OPC UA interface.')
 
-
         self.eid = 'OPC_UA'
+        self.connected = True
+        var = self.client.get_node("ns=4;s=|var|DP_PFC_AC500.Application.PFSim.MosaikStatus.Connected")
+        var.write_value(ua.DataValue(ua.Variant(self.connected , ua.VariantType.Boolean)))
         return [{'eid': self.eid, 'type': model}]
 
     def step(self, time, inputs, max_advance):
-        var = self.client.get_node("ns=4;s=|var|DP_PFC_AC500.Application.GVLSim.testINT")
-        value = ua.DataValue(ua.Variant(time, ua.VariantType.Int16))
-   
-        var.write_value(value)
+        
+
+        time_var = self.client.get_node("ns=4;s=|var|DP_PFC_AC500.Application.PFSim.MosaikStatus.SimTime")
+        time_var.write_value(ua.DataValue(ua.Variant(time , ua.VariantType.Int16)))
+        
 
         data = inputs.get(self.eid, {})
-        # for attr, values in data.items():
-        #     print(values)
-        #     for src, value in values.items():
-        #         self.data[src][attr][time] = value
+        for attr, values in data.items():
+             
+             
+             for src, value in values.items():
+                full_path = src.split('\\')
+                terminal = full_path[1]
+                meas_name = full_path[3].split('.')[0]
+                meas_type = full_path[3].split('.')[1]
+                
+                if terminal.startswith('Ext_Term'):
+                    opc_path = "ns=4;s=|var|DP_PFC_AC500.Application.PFSim." + terminal.lstrip('Ext_') + "." + meas_name
+                else:
+                    opc_path = "ns=4;s=|var|DP_PFC_AC500.Application.PFSim." + meas_name
+                
+                if meas_type == 'StaSwitch':
+                    opc_value = ua.DataValue(ua.Variant(value, ua.VariantType.Boolean))
+                else:
+                    opc_value = ua.DataValue(ua.Variant(value, ua.VariantType.Float))
+                var = self.client.get_node(opc_path)
+                var.write_value(opc_value)
+                self.opcua_paths.append(opc_path)
 
         return time + self.step_size
 
     def finalize(self):
+        # reset OPC UA commnication status
+        self.connected = False
+        var = self.client.get_node("ns=4;s=|var|DP_PFC_AC500.Application.PFSim.MosaikStatus.Connected")
+        var.write_value(ua.DataValue(ua.Variant(self.connected , ua.VariantType.Boolean)))
+
         self.client.disconnect()
 
 

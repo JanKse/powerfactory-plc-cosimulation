@@ -16,6 +16,7 @@ def child_with_eid(self,eid):
 
     """
     children = self.children
+    
     child = [e for e in children if e.eid == eid]
     return child[0]
 
@@ -33,6 +34,7 @@ def children_of_model(self,model):
 
     """
     children = self.children
+   
     children = [e for e in children if e.type == model]
     return children
 

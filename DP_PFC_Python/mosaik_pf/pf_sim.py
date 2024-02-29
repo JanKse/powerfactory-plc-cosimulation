@@ -74,7 +74,7 @@ class PF_Sim(mosaik_api_v3.Simulator):
         self._activate_project(project_name)
         # Activate the study case
         self._activate_study_case()
-
+        
         
         # Sync the ref_case_time
         if self.ref_date_time is None:
@@ -87,7 +87,7 @@ class PF_Sim(mosaik_api_v3.Simulator):
         logger.debug("Simulation will be done on project: %s with study case: %s and reference date: %s",project_name, self.study_case, self.ref_date_time)
 
         # Extend the META dict with all relevant Models
-        models = self.pf.relevant_models_names()
+        models = self.pf.relevant_models_names(model="*")
         for model in models:
             attrs = powerfactory_tools.attributes_for_model(model)
             if model == 'ElmNet':
@@ -99,7 +99,7 @@ class PF_Sim(mosaik_api_v3.Simulator):
                     'attrs':attrs,
                 }
         
-      
+        
         return self.meta
 
     def create(self, num, model, loc_name):
@@ -125,10 +125,11 @@ class PF_Sim(mosaik_api_v3.Simulator):
             raise Exception("You can only create a ElmNet Modell")
         
         grid = self.pf.get_grid(loc_name)
-        children = grid.children_elements()
-
+        children = grid.children_elements(model="Sta*")
+        
         # Create entities for all grid elements
         for child in children:
+            
             children_entities.append({'eid': child.unique_name(),'type': child.GetClassName()})
          # Create the gird entity
         entities.append({'eid': grid.unique_name(), 'type': model, 'children': children_entities})
@@ -204,6 +205,7 @@ class PF_Sim(mosaik_api_v3.Simulator):
         # Loop over the entity id for requested data
         for eid, attrs in outputs.items():
             element = self.pf.element_with_unique_name(eid)
+            
             data[eid] = {}
             for attr in attrs:
                 try:
