@@ -9,26 +9,29 @@
     <TypeSimple name="T_BOOL" size="1" swapsize="0" typeclass="Bool" iecname="BOOL" />
     <TypeSimple name="T_INT" size="2" swapsize="2" typeclass="Int" iecname="INT" />
     <TypeSimple name="T_REAL" size="4" swapsize="4" typeclass="Real" iecname="REAL" />
-    <TypeArray name="T_ARRAY__1__1__OF_BOOL" size="1" nativesize="1" typeclass="Array" iecname="ARRAY [1..1] OF BOOL" basetype="T_BOOL">
+    <TypeUserDef name="T_SimExtBreaker" size="2" nativesize="2" typeclass="Userdef" pouclass="STRUCTURE" iecname="SimExtBreaker">
+      <UserDefElement iecname="isClosed" type="T_BOOL" byteoffset="0" vartype="VAR" access="ReadWrite" />
+      <UserDefElement iecname="onOff" type="T_BOOL" byteoffset="1" vartype="VAR" access="ReadWrite" />
+    </TypeUserDef>
+    <TypeUserDef name="T_SimStatus" size="3" nativesize="4" typeclass="Userdef" pouclass="STRUCTURE" iecname="SimStatus">
+      <UserDefElement iecname="SimTime" type="T_INT" byteoffset="0" vartype="VAR" access="ReadWrite" />
+      <UserDefElement iecname="Connected" type="T_BOOL" byteoffset="2" vartype="VAR" access="ReadWrite" />
+    </TypeUserDef>
+    <TypeArray name="T_ARRAY__1__1__OF_SimExtBreaker" size="2" nativesize="2" typeclass="Array" iecname="ARRAY [1..1] OF SimExtBreaker" basetype="T_SimExtBreaker">
       <ArrayDim minrange="1" maxrange="1" />
     </TypeArray>
-    <TypeArray name="T_ARRAY__1__6__OF_BOOL" size="6" nativesize="6" typeclass="Array" iecname="ARRAY [1..6] OF BOOL" basetype="T_BOOL">
+    <TypeArray name="T_ARRAY__1__6__OF_SimExtBreaker" size="12" nativesize="12" typeclass="Array" iecname="ARRAY [1..6] OF SimExtBreaker" basetype="T_SimExtBreaker">
       <ArrayDim minrange="1" maxrange="6" />
     </TypeArray>
-    <TypeArray name="T_ARRAY__1__7__OF_BOOL" size="7" nativesize="7" typeclass="Array" iecname="ARRAY [1..7] OF BOOL" basetype="T_BOOL">
+    <TypeArray name="T_ARRAY__1__7__OF_SimExtBreaker" size="14" nativesize="14" typeclass="Array" iecname="ARRAY [1..7] OF SimExtBreaker" basetype="T_SimExtBreaker">
       <ArrayDim minrange="1" maxrange="7" />
     </TypeArray>
-    <TypeUserDef name="T_SimExtTermMeas" size="17" nativesize="20" typeclass="Userdef" pouclass="STRUCTURE" iecname="SimExtTermMeas">
+    <TypeUserDef name="T_SimExtTermMeas" size="18" nativesize="20" typeclass="Userdef" pouclass="STRUCTURE" iecname="SimExtTermMeas">
       <UserDefElement iecname="ExtPMeas" type="T_REAL" byteoffset="0" vartype="VAR" access="ReadWrite" />
       <UserDefElement iecname="ExtQMeas" type="T_REAL" byteoffset="4" vartype="VAR" access="ReadWrite" />
       <UserDefElement iecname="ExtCurrentMeas" type="T_REAL" byteoffset="8" vartype="VAR" access="ReadWrite" />
       <UserDefElement iecname="ExtVoltageMeas" type="T_REAL" byteoffset="12" vartype="VAR" access="ReadWrite" />
-      <UserDefElement iecname="ExtSwitch" type="T_BOOL" byteoffset="16" vartype="VAR" access="ReadWrite" />
-    </TypeUserDef>
-    <TypeUserDef name="T_SimStatus" size="5" nativesize="6" typeclass="Userdef" pouclass="STRUCTURE" iecname="SimStatus">
-      <UserDefElement iecname="Step" type="T_INT" byteoffset="0" vartype="VAR" access="ReadWrite" />
-      <UserDefElement iecname="SimTime" type="T_INT" byteoffset="2" vartype="VAR" access="ReadWrite" />
-      <UserDefElement iecname="Connected" type="T_BOOL" byteoffset="4" vartype="VAR" access="ReadWrite" />
+      <UserDefElement iecname="ExtSwitch" type="T_SimExtBreaker" byteoffset="16" vartype="VAR" access="ReadWrite" />
     </TypeUserDef>
   </TypeList>
   <NodeList>
@@ -36,11 +39,11 @@
       <Node name="PFSim">
         <Node name="MosaikStatus" type="T_SimStatus" access="ReadWrite" />
         <Node name="TerminalA" type="T_SimExtTermMeas" access="ReadWrite" />
-        <Node name="TerminalA_Compensation" type="T_ARRAY__1__1__OF_BOOL" access="ReadWrite" />
+        <Node name="TerminalA_Compensation" type="T_ARRAY__1__1__OF_SimExtBreaker" access="ReadWrite" />
         <Node name="TerminalB" type="T_SimExtTermMeas" access="ReadWrite" />
-        <Node name="TerminalB_Compensation" type="T_ARRAY__1__7__OF_BOOL" access="ReadWrite" />
+        <Node name="TerminalB_Compensation" type="T_ARRAY__1__7__OF_SimExtBreaker" access="ReadWrite" />
         <Node name="TerminalC" type="T_SimExtTermMeas" access="ReadWrite" />
-        <Node name="TerminalC_Compensation" type="T_ARRAY__1__6__OF_BOOL" access="ReadWrite" />
+        <Node name="TerminalC_Compensation" type="T_ARRAY__1__6__OF_SimExtBreaker" access="ReadWrite" />
       </Node>
     </Node>
   </NodeList>

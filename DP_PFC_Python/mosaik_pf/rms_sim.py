@@ -111,26 +111,27 @@ class PowerFactoryRMSSimulator(PF_Sim):
 
         # """   
         for eid, attrs in inputs.items():
-
+            
             # Get PF element
             element = self.pf.element_with_unique_name(eid)
             # Set the attribes of the elements
             for attr, sources in attrs.items():
-                
                 new_value = sum(sources.values()) # We not care about the sources
-                event = self._events.CreateObject('EvtParam','mosaik')
+                
+                event = self._events.CreateObject('EvtSwitch','mosaik')
                 event.SetAttribute('p_target',element)
                 event.SetAttribute('hrtime',0)
                 event.SetAttribute('mtime',0)
                 event.SetAttribute('time',mosaik_time)
-                event.SetAttribute('variable',attr)
-                event.SetAttribute('value',str(new_value))
+                event.SetAttribute('i_switch',new_value)
+                # event.SetAttribute('value',str(new_value))
                 event.Execute()
 
         self._run_step(mosaik_time)
 
         # #When we want to do the next simulation step
         return mosaik_time + self.step_size
+
 
     def _get_command(self):
         """Private method to get the requierd simulation object

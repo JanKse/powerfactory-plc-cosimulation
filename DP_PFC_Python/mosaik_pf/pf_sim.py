@@ -17,6 +17,7 @@ import powerfactory
 
 logger = logging.getLogger('powerfactory.mosaik')
 META = {
+    'type': 'hybrid',
     'models': {
         'ElmNet' : {
             'public': True,
@@ -92,7 +93,16 @@ class PF_Sim(mosaik_api_v3.Simulator):
             attrs = powerfactory_tools.attributes_for_model(model)
             if model == 'ElmNet':
                 self.meta['models'][model]['attrs'] = attrs
+            elif model == 'StaSwitch':
+                
+                self.meta['models'][model] = {
+                    'public': False,
+                    'params': [],
+                    'attrs':attrs,
+                    'trigger':['e:on_off']
+                }
             else:
+                
                 self.meta['models'][model] = {
                     'public': False,
                     'params': [],
@@ -151,7 +161,7 @@ class PF_Sim(mosaik_api_v3.Simulator):
         """
 
         for eid, attrs in inputs.items():
-
+            
             # Get PF element
             element = self.pf.element_with_unique_name(eid)
             # Set the attribes of the elements
@@ -204,6 +214,7 @@ class PF_Sim(mosaik_api_v3.Simulator):
         data = {}
         # Loop over the entity id for requested data
         for eid, attrs in outputs.items():
+            
             element = self.pf.element_with_unique_name(eid)
             
             data[eid] = {}
