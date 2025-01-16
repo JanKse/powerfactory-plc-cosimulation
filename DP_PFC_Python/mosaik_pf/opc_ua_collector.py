@@ -67,7 +67,6 @@ class OPC_UA_Collector(mosaik_api_v3.Simulator):
         self.client = Client(self.url)
         self.client.connect()
 
-        # self.step_size = step_size
         return self.meta
 
     def create(self, num, model):
@@ -100,7 +99,7 @@ class OPC_UA_Collector(mosaik_api_v3.Simulator):
                 meas_name = full_path[3].split('.')[0]
                 meas_type = full_path[3].split('.')[1]
                 
-                if terminal.startswith('Ext_Term'):
+                if terminal.startswith('Ext_Term') and not(terminal == 'Ext_TerminalD'):
                     opc_path = "ns=4;s=|var|DP_PFC_AC500.Application.PFSim." + terminal.lstrip('Ext_') + "." + meas_name
                 else:
                     opc_path = "ns=4;s=|var|DP_PFC_AC500.Application.PFSim." + meas_name
@@ -119,12 +118,10 @@ class OPC_UA_Collector(mosaik_api_v3.Simulator):
     
     def get_data(self, outputs):
 
-        
-
-        # Init the data dictonary
+        #Init the data dictonary
         data = {}
         opc_path = self.opc_pfsim_path
-        # Loop over the entity id for requested data
+        #Loop over the entity id for requested data
         for eid, attrs in outputs.items():
             data[eid] = {}
             for attr in attrs:
@@ -133,7 +130,7 @@ class OPC_UA_Collector(mosaik_api_v3.Simulator):
         return data
 
     def finalize(self):
-        # reset OPC UA commnication status
+        #reset OPC UA commnication status
         self.connected = False
         var = self.client.get_node("ns=4;s=|var|DP_PFC_AC500.Application.PFSim.MosaikStatus.Connected")
         var.write_value(ua.DataValue(ua.Variant(self.connected , ua.VariantType.Boolean)))

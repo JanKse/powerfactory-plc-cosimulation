@@ -33,19 +33,19 @@ class PF_Sim(mosaik_api_v3.Simulator):
     def __init__(self):
         super().__init__(META)
     
-        self.entities = {}  # Maps EIDs to model instances/entities
-        # Set the default step sizes
+        self.entities = {}  #Maps EIDs to model instances/entities
+        #Set the default step sizes
         self.step_size = 10 #s
-        # Set the default referenze time
+        #Set the default referenze time
         self._ref_date_time = None
-        # Set the studdy case to none by default
+        #Set the studdy case to none by default
         self.study_case = None
-        # Set the command object to none as default
+        #Set the command object to none as default
         self._command = None
 
         self.pf = None
 
-        # Init Power Facotry
+        #Init Power Facotry
         self._activate_power_factory()
 
     @property
@@ -57,8 +57,8 @@ class PF_Sim(mosaik_api_v3.Simulator):
         self._ref_date_time = arrow.get(value)
 
 
-    def init(self, sid, options, project_name):
-        # Set the Simulation Options
+    def init(self, sid, options, project_name, time_resolution):
+        #Set the Simulation Options
         
         if options is not None:
             for attr, value in options.items():
@@ -71,23 +71,23 @@ class PF_Sim(mosaik_api_v3.Simulator):
                     setattr(self, attr,value)
 
 
-        # Activate project in powerfactory
+        #Activate project in powerfactory
         self._activate_project(project_name)
-        # Activate the study case
+        #Activate the study case
         self._activate_study_case()
         
         
-        # Sync the ref_case_time
+        #Sync the ref_case_time
         if self.ref_date_time is None:
             self.ref_date_time = self._get_case_time()
         else:
             self._set_case_time(0)
 
-        # Get the calculation command
+        #Get the calculation command
         self._get_command()
         logger.debug("Simulation will be done on project: %s with study case: %s and reference date: %s",project_name, self.study_case, self.ref_date_time)
 
-        # Extend the META dict with all relevant Models
+        #Extend the META dict with all relevant Models
         models = self.pf.relevant_models_names(model="*")
         for model in models:
             attrs = powerfactory_tools.attributes_for_model(model)
@@ -113,19 +113,8 @@ class PF_Sim(mosaik_api_v3.Simulator):
         return self.meta
 
     def create(self, num, model, loc_name):
-        """ Create Methods for the mosiak api
-
-        Map entities within the PowerFactory Modell to Mosaik. It is only allowed
-        to create a ElmNet Modell. Within the ElmNet enitity all relevant
-        objects are added as children.
-
-        Args:
-            num: Number of entities to map. It has to be one
-            model: The name of the model to map. It has to be 'ElmNet'
-            loc_name: The name of the ElmNet to map
-
-        Returns:
-            The created entities
+        """ 
+        Create Methods for the mosiak api
         """
         
         entities = []
@@ -137,27 +126,17 @@ class PF_Sim(mosaik_api_v3.Simulator):
         grid = self.pf.get_grid(loc_name)
         children = grid.children_elements(model="Sta*")
         
-        # Create entities for all grid elements
+        #Create entities for all grid elements
         for child in children:
             
             children_entities.append({'eid': child.unique_name(),'type': child.GetClassName()})
-         # Create the gird entity
+         #Create the gird entity
         entities.append({'eid': grid.unique_name(), 'type': model, 'children': children_entities})
         return entities
 
     def step(self, mosaik_time, inputs, max_advance):
-        """ rms step methods for the mosiak api
-
-        It will set the inputs to the entities by creating a simulation event
-        And run a rms simulation until the end of the step
-
-        Args:
-            mosaik_time: The relative simulation time in secounds
-            inputs: The inputs to the elements
-
-        Returns:
-            The next relative simulation time
-
+        """ 
+        rms step methods for the mosiak api
         """
 
         for eid, attrs in inputs.items():
@@ -176,43 +155,28 @@ class PF_Sim(mosaik_api_v3.Simulator):
         return mosaik_time + self.step_size
     
     def _run_step(self, mosaik_time):
-        """Abtract method to run one simulation step in PowerFactory
+        """
+        Abtract method to run one simulation step in PowerFactory
         """
         raise NotImplementedError
 
     def finalize(self):
-        """ Finalize mehtode of the Simulator
-
-        Finalize the simulator. It reset the case time in power factory to the
-        ref_case_time
-
+        """ 
+        Finalize mehtode of the Simulator
         """
-        # Reset the case time in PowerFacotory
+        #Reset the case time in PowerFacotory
         self._set_case_time(0)
         self.pf.Show()
     
     def get_data(self, outputs):
-        """ Get_date method of the mosaik api
-
-        It returns the requestet data
-
-        Args:
-            outputs: Dict of eids and attributes to output
-
-        Returns:
-            A dict of eids, attributes and corresponding values
-
+        """ 
+        Get_data method of the mosaik api
         """
 
-        # The outputs parameter can look like this
-        # {
-        #     'Load1.ElmLod': ['plini'],
-        #     'Load2.ElmLod': ['plini'],
-        # }
 
-        # Init the data dictonary
+        #Init the data dictonary
         data = {}
-        # Loop over the entity id for requested data
+        #Loop over the entity id for requested data
         for eid, attrs in outputs.items():
             
             element = self.pf.element_with_unique_name(eid)
@@ -228,10 +192,8 @@ class PF_Sim(mosaik_api_v3.Simulator):
         return data
 
     def _get_case_time(self):
-        """ Private Mehtode to get the case time from PowerFactory
-        Returns the study case time of PowerFactory
-        Returns:
-            arrow.Arrow object with the study case time
+        """ 
+        Private Mehtode to get the case time from PowerFactory
         """
         #Get the study case
         case = self.pf.GetActiveStudyCase()
@@ -242,23 +204,18 @@ class PF_Sim(mosaik_api_v3.Simulator):
         return arrow.get(dt_float).to('local')
     
     def _set_case_time(self,mosaik_time):
-        """ Private Mehtode to set the case time in PowerFactory
-        It set the case time in PowerFacotory to the given relavtive simulation
-        and the ref_date_time
-        Args:
-            mosaik_time: the current relative simualation time
-        Returns:
-            None
+        """ 
+        Private Mehtode to set the case time in PowerFactory
         """
-        # Get the study case
+        #Get the study case
         case = self.pf.GetActiveStudyCase()
         if case is None:
             raise Exception("No study case being currently active")
-        # Calculate the resulting date
+        #Calculate the resulting date
         
         dt = self.ref_date_time.replace(second=+mosaik_time)
         
-        # set the time with the unix time stamp
+        #set the time with the unix time stamp
         case.SetStudyTime(dt.float_timestamp)
 
     def _activate_power_factory(self):
@@ -282,7 +239,7 @@ class PF_Sim(mosaik_api_v3.Simulator):
             raise Exception("Project can not be found or activated.")
         
     def _activate_study_case(self):
-        # Activate the study case
+        #Activate the study case
         if self.study_case is None:
             # If there is no study_case given get the current study case
             case = self.pf.GetActiveStudyCase()
@@ -296,7 +253,8 @@ class PF_Sim(mosaik_api_v3.Simulator):
                 case.Activate()
 
     def _get_command(self):
-        """Abtract method to get the Command Object form PowerFactory
+        """
+        Abtract method to get the Command Object form PowerFactory
         """
         raise NotImplementedError
 
